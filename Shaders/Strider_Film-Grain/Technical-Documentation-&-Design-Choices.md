@@ -1,76 +1,21 @@
 # Strider_Film Grain – Technical Documentation & Design Choices
 
-This document explains the key implementation decisions and how each technique contributes to the final visual quality.
+HQ and Performance each read the source color once. The rest of the effect is calculated from screen coordinates, time, and the four shader settings. This page refers to Atmospheric Grain. The [user guide](Shaders) lists the current controls.
 
-## Core Philosophy
-The goal was to create the most realistic possible film grain effect **within PPSSPP’s strict limitations**:
-- Only three built-in samplers (no custom noise textures allowed)
-- GLSL ES 2.0 / GLSL 1.00 syntax
-- Single full-screen pass (initially)
-- Must run efficiently on mobile devices
+## Coordinate space
 
-All noise is therefore fully procedural using a high-quality integer hash.
+HQ divides the input UV by `u_pixelDelta`, so the grain is measured in pixels of the pass output. Performance uses `u_texelDelta`, so it is measured in texels of the pass input. The result can depend on where the shader sits in the chain because a preceding pass can change its input resolution.
 
-## 1. Base Noise Generation – PCG Hash
-- A compact Permuted Congruential Generator variant.
-- Chosen over classic sin/dot hashes or older Wang hash for superior randomness, avalanche, and lack of visible patterns.
-- Returns values in [-0.5, +0.5] for symmetric additive noise.
+## Grain layers
 
-## 2. Block Quantization + Centering
-- `floor(pixelPos / size)` groups pixels into square blocks → each block gets identical noise → visible clumps.
-- Seed placed at block center (`+ size * 0.5`) for more uniform distribution.
+Both shaders combine a fine layer with two broader layers. The broader cells are larger and use different coordinate transforms, so their boundaries do not all follow the same grid. A small pattern inside each fine cell adds detail. HQ evaluates ten hashes per fragment, while Performance uses eight and holds the fine subcell pattern between steps.
 
-## 3. Multi-Octave Layering (Coarse + Fine)
-- Two separate layers:
-  - Coarse: ~3× larger block size, weighted 65%
-  - Fine: base user size, weighted 35%
-- Result: large soft dye-cloud-like structures with fine detail on top → much richer texture than single-frequency noise.
+## Animation
 
-## 4. Smooth Temporal Animation (3D Offset + Sub-frame Interpolation)
-- Classic problem: changing noise every frame causes “sparkling” or “boiling”.
-- Solution (inspired by Matt DesLauriers / Martins Upītis):
-  - Sample two offset 3D coordinates (current frame and next)
-  - Linearly interpolate based on sub-frame fraction (`fract(time * rate)`)
-- Produces gentle gliding transitions → buttery-smooth flicker even at 24–30 Hz.
+The noise layers interpolate between hash states using PPSSPP’s VBlank counter. The frame seed wraps every 289 grain steps, which is about 9.6 seconds at the default rate of 30. The fine hash also repeats every 289 cells along each axis. The other layers and the faint whole-image flicker make the final image more complex than that one layer. A motion rate of zero freezes both the grain and flicker.
 
-## 5. Rotated Sampling (3 Angles)
-- Even excellent hashes can show faint directional artifacts when quantized.
-- We rotate the pixel position by three carefully chosen non-symmetric angles (~0°, 23.5°, 46.9°), compute full layered noise for each, then average.
-- Cancels out any diagonal or axis-aligned patterns → perfectly isotropic grain.
+## Brightness and color
 
-## 6. Midtone-Dependent Intensity
-- Real film grain is exposure-dependent – strongest in midtones.
-- Curve: parabolic shape peaking at luma = 0.5, raised to a controllable exponent.
-- `Midtone Bias = 0`: uniform grain
-- `Midtone Bias = 1`: natural film-like response
-- `Midtone Bias = 2`: extreme concentration in midtones
-- Implemented safely (clamped base to avoid pow(0, negative) issues).
+Exposure Bias applies a luminance mask. Zero leaves the mask even across tones, while either sign narrows the affected range toward the selected end. The grain amplitude still depends on the source color. A small lift lets the pattern show near black, and a little of each broader layer is mixed into the green or blue channel for color variation.
 
-## 7. Blending
-- Simple multiplicative falloff: `noise * (luma * (1-luma) * 4.0)`
-- Naturally reduces intensity in deep shadows and bright highlights.
-- Additive application keeps the effect subtle and integrated.
-
-## Performance Impact
-- 9 hash calls per pixel (3 rotations × 3 layers with temporal offset).
-- Still very lightweight – runs smoothly on mid-range phones and older PCs.
-- All operations are branch-free and use only basic arithmetic.
-
-## Why Not Other Approaches?
-- **Texture-based blue noise / scanned grain**: Impossible in PPSSPP (no custom texture loading in post-shaders).
-- **Simpler hashes**: Visibly worse patterns.
-- **Single-layer noise**: Flat and synthetic-looking.
-- **No temporal smoothing**: Harsh flickering.
-
-## Result
-The combination of these techniques produces grain that is:
-- Richly textured and clustered
-- Directionally neutral
-- Temporally fluid
-- Brightness-responsive
-
-It closely approaches the look of professional film grain overlays (Dehancer, Capture One) while remaining fully compatible with PPSSPP’s constraints.
-
-Future possible extension: a two-pass version for even finer control and optional SSAA on the noise field.
-
-Author: Tibor Harsányi (StriderTibe) – December 2025
+[Source shaders](https://github.com/Tibbee/PPSSPP_Shaders/tree/main/shaders/custom)

@@ -1,17 +1,7 @@
 # PPSSPP Shaders Wiki
 
-Welcome to the wiki for the **Strider PPSSPP_Shaders** repository!
+The [repository](https://github.com/Tibbee/PPSSPP_Shaders#install-on-desktop) has the shader files and desktop installation steps. Once the files are in place, open a game and choose a shader under **Display layout & effects**.
 
-This collection features high-quality custom post-processing shaders for the PPSSPP emulator, created by Tibor Harsányi (StriderTibe).
-
-These shaders enhance PSP games with subtle, authentic effects like realistic film grain, CRT simulation, color grading, and more — all fully procedural and optimized for performance on desktop and mobile platforms.
-
-## Available Shaders
-
-- [Strider_Film Grain](Shaders#strider_film-grain) – Advanced procedural analog film grain
-
-*(As new shaders are added to the repository, they'll appear here with their own dedicated pages.)*
-
-## Quick Links
-
-- [Repository](https://github.com/Tibbee/PPSSPP_Shaders) – Download the shaders, view source code, and contribute
+- [Atmospheric Grain](Shaders) covers HQ, Performance, and the four grain controls.
+- [AA, sharpening, and bloom](Shader-Settings) explains the other effects and where to start with each.
+- [Master Debug](Master-Debug) lists the overlay modes for inspecting a shader chain.

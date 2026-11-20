@@ -1,9 +1,6 @@
-* [Home](Home)
-
-* **Shaders** (User Guide)
-  * [Strider_FilmGrain](Shaders#strider_film-grain)
-
-* **Technical Documentation**
-  * [Strider_FilmGrain](Technical-Documentation-&-Design-Choices#strider_film-grain)
-
-* [Main Repository](https://github.com/Tibbee/PPSSPP_Shaders)
+- [Home](Home)
+- [Atmospheric Grain](Shaders)
+- [Grain technical design](<Technical-Documentation-&-Design-Choices>)
+- [AA, sharpening, and bloom](Shader-Settings)
+- [Master Debug](Master-Debug)
+- [Repository](https://github.com/Tibbee/PPSSPP_Shaders)
